@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>대한민국 행사장소 지도</title>
+  <meta name="description" content="컨벤션센터, 유니크베뉴, 특급호텔 등 국내에서 행사를 열 수 있는 장소를 지도에서 찾고 비교합니다.">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/inter/index.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.css">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <p class="brand-kicker">국내 행사장소</p>
+      <h1>대한민국 행사장소 지도</h1>
+    </div>
+    <label class="name-search">
+      <span class="visually-hidden">장소 이름 검색</span>
+      <input id="q" type="search" placeholder="장소, 도시, 주소 검색" autocomplete="off">
+    </label>
+    <div class="top-actions">
+      <button type="button" id="help-open" class="text-btn">사용법</button>
+      <button type="button" id="reset" class="text-btn">초기화</button>
+      <button type="button" id="filter-open" class="primary-btn mobile-only">필터</button>
+    </div>
+  </header>
+
+  <div class="workspace">
+    <aside class="filters" id="filters">
+      <div class="filters-head">
+        <h2>필터</h2>
+        <button type="button" id="filter-close" class="text-btn mobile-only">닫기</button>
+      </div>
+      <p class="filters-note">행사 시설만 표시합니다. 규모를 좁히면 숫자가 공개된 장소만 남습니다.</p>
+
+      <section>
+        <h3>장소 유형</h3>
+        <div id="tag-list" class="tag-list"></div>
+      </section>
+
+      <section>
+        <h3>위치</h3>
+        <label class="field">도시
+          <input id="city" type="search" placeholder="도시 검색. 예: 부산, 청주" autocomplete="off">
+        </label>
+        <ul id="city-list" class="suggest" hidden></ul>
+        <div id="radius-wrap" class="radius-wrap" hidden>
+          <label for="radius">반경 <strong id="radius-label">30km</strong></label>
+          <input id="radius" type="range" min="1" max="200" value="30">
+          <button type="button" id="city-clear" class="text-btn">위치 지우기</button>
+        </div>
+      </section>
+
+      <section>
+        <h3>인프라까지 거리</h3>
+        <p class="hint">공항·역은 공개된 접근 거리가 있으면 그 값을, 없으면 가까운 시설까지 직선거리입니다.</p>
+        <label class="field">도심
+          <select id="downtown"></select>
+        </label>
+        <label class="field">철도역
+          <select id="station"></select>
+        </label>
+        <label class="field">공항
+          <select id="airport"></select>
+        </label>
+      </section>
+
+      <section>
+        <h3>규모</h3>
+        <div class="range-grid">
+          <label>최소 수용인원 <input id="cap-min" type="number" min="0" step="10" placeholder="0"></label>
+          <label>최대 수용인원 <input id="cap-max" type="number" min="0" step="10" placeholder="제한 없음"></label>
+          <label>최소 시설면적 ㎡ <input id="area-min" type="number" min="0" step="10" placeholder="0"></label>
+          <label>최대 시설면적 ㎡ <input id="area-max" type="number" min="0" step="10" placeholder="제한 없음"></label>
+          <label>최소 회의실 <input id="rooms-min" type="number" min="0" step="1" placeholder="0"></label>
+          <label>최소 객실 <input id="hotel-min" type="number" min="0" step="1" placeholder="0"></label>
+        </div>
+      </section>
+
+      <button type="button" id="apply-mobile" class="primary-btn mobile-only show-results">결과 보기</button>
+    </aside>
+
+    <main class="map-wrap">
+      <div id="map" role="application" aria-label="행사장소 지도"></div>
+      <div id="chips" class="chips"></div>
+      <p id="map-note" class="map-note"></p>
+    </main>
+
+    <aside class="results" id="results">
+      <div class="results-head">
+        <h2 id="results-title">결과</h2>
+        <p id="results-meta"></p>
+      </div>
+      <div id="result-list"></div>
+      <button type="button" id="more" class="text-btn more" hidden>더 보기</button>
+    </aside>
+
+    <article class="profile" id="profile" hidden>
+      <button type="button" id="profile-close" class="text-btn">닫기</button>
+      <div id="profile-body"></div>
+    </article>
+  </div>
+
+  <div class="sheet-grip mobile-only" id="sheet-grip">결과 목록</div>
+
+  <dialog id="help">
+    <form method="dialog">
+      <h2>이렇게 찾습니다</h2>
+      <ol>
+        <li><strong>검색으로 시작.</strong> 장소 이름, 도시, 주소를 입력합니다.</li>
+        <li><strong>위치를 좁히기.</strong> 도시와 반경, 도심·철도역·공항까지 거리를 함께 걸 수 있습니다.</li>
+        <li><strong>유형과 규모.</strong> 컨벤션센터, 유니크베뉴, 특급호텔 등을 켜고, 수용인원과 면적으로 다시 거릅니다.</li>
+        <li><strong>지도에서 살펴보기.</strong> 조건이 바뀌면 핀도 같이 바뀝니다. 핀을 누르면 그 장소로 이동합니다.</li>
+        <li><strong>상세 확인.</strong> 주소, 수용 규모, 회의실, 연락처, 웹사이트를 한 화면에서 봅니다.</li>
+      </ol>
+      <p class="hint">자료는 한국관광공사 MICE 베뉴, 코리아 유니크베뉴, 한국관광협회중앙회 호텔등급(5성·특1·특2, 등급 유효), 오픈스트리트맵 전시·회의시설입니다. 음식점이나 일반 관광지는 넣지 않았습니다. 숫자가 없는 칸은 공개된 값이 없다는 뜻입니다.</p>
+      <button value="ok" class="primary-btn">확인</button>
+    </form>
+  </dialog>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+  <script src="app.js?v=20261202c"></script>
+</body>
+</html>
